@@ -23,14 +23,21 @@ namespace BatteryLight.Scripts
             }
             catch (Exception e)
             {
-                Log("Patch Failed");
-                Log(e.ToString());
+                LogError("Patch Failed");
+                LogError(e.ToString());
             }
         }
 
         public void Log(string line)
         {
-            ConsoleWindow.Print("[BatteryBackupLight]: " + line);
+            ConsoleWindow.PrintAction("[BatteryBackupLight]: " + line);
+            Debug.Log("[BatteryBackupLight]: " + line);
+
+        }
+
+        public void LogError(string line)
+        {
+            ConsoleWindow.PrintError("[BatteryBackupLight]: " + line, false);
             Debug.Log("[BatteryBackupLight]: " + line);
         }
     }

@@ -4,6 +4,7 @@
         <TargetFramework>net48</TargetFramework>
         <RootNamespace>BatteryLight.Scripts</RootNamespace>
         <GameDir>\mnt\SteamSSD\SteamLibrary\steamapps\common\Stationeers</GameDir>
+        <GameModDir>\mnt\SteamSSD\SteamLibrary\steamapps\compatdata\544550\pfx\drive_c\users\steamuser\Documents\My Games\Stationeers\mods</GameModDir>
     </PropertyGroup>
 
     <ItemGroup>
@@ -31,9 +32,13 @@
         </Reference>
 
     </ItemGroup>
-
+<!--
     <Target Name="PostBuild" AfterTargets="PostBuildEvent">
         <Exec Command="cp -f &quot;$(TargetPath)&quot; &quot;$(GameDir)/BepInEx/plugins&quot;"/>
+    </Target>
+-->
+    <Target Name="PostBuild" AfterTargets="PostBuildEvent">
+        <Exec Command="cp -f &quot;$(TargetPath)&quot; &quot;$(GameModDir)/BatteryBackupLight&quot;"/>
     </Target>
 
     <PropertyGroup>

@@ -30,6 +30,11 @@ namespace BatteryLight.Scripts
             shortfallTwoTickInteractable.JoinInProgressSync = true;
             shortfallTwoTickInteractable.ActionName = "ShortfallTwoTickAgo";
 
+            var modeInteractable = new Interactable();
+            modeInteractable.Action = InteractableType.Mode;
+            modeInteractable.ActionName = "Mode";
+            modeInteractable.JoinInProgressSync = true;
+
             try
             {
                 Thing wallLightBatteryPrefab = null;
@@ -41,19 +46,32 @@ namespace BatteryLight.Scripts
 
                 shortfallLastTickInteractable.Parent = wallLightBatteryPrefab;
                 shortfallTwoTickInteractable.Parent = wallLightBatteryPrefab;
+                modeInteractable.Parent = wallLightBatteryPrefab;
+
                 if (wallLightBatteryPrefab == null)
                 {
-                    BatteryLightPlugin.Instance.Log("Error: StructureWallLightBattery Prefab is null. This is going to break some code later!");
+                    BatteryLightPlugin.Instance.LogError("Error: StructureWallLightBattery Prefab is null. Unable to patch to provide altered functionality!");
                     return;
                 }
 
                 wallLightBatteryPrefab.Interactables.Add(shortfallLastTickInteractable);
                 wallLightBatteryPrefab.Interactables.Add(shortfallTwoTickInteractable);
-                BatteryLightPlugin.Instance.Log("Added Shortfall Tracking Interactables to StructureWallLightBattery");
+                wallLightBatteryPrefab.Interactables.Add(modeInteractable);
+
+                /* No way to do this without replacing the defaults which is not ideal. TODO figure out how to do this
+                var modeStringsBacker = typeof(Thing).GetField($"{nameof(Thing.DefaultModeStrings)}");
+                if(modeStringsBacker != null)
+                    modeStringsBacker.SetValue(wallLightBatteryPrefab, new[] { "Backup", "Manual"});
+                else
+                    BatteryLightPlugin.Instance.LogError("ModeStrings property reflection failed, was null");
+                //wallLightBatteryPrefab.ModeStrings = new[] { "Backup", "Manual" };
+                */
+
+                BatteryLightPlugin.Instance.Log("Added required Interactables to StructureWallLightBattery");
             }
             catch (ArgumentNullException)
             {
-                BatteryLightPlugin.Instance.Log("Unable to find StructureWallLightBattery Prefab in WorldManager Source Prefabs list");
+                BatteryLightPlugin.Instance.LogError("Unable to find StructureWallLightBattery Prefab in WorldManager Source Prefabs list");
             }
         }
     }
@@ -91,7 +109,7 @@ namespace BatteryLight.Scripts
             }
             catch (ArgumentNullException)
             {
-                BatteryLightPlugin.Instance.Log("Error fetching ShortfallLastTick storage interactable: predicate was null");
+                BatteryLightPlugin.Instance.LogError("Error fetching ShortfallLastTick storage interactable: predicate was null");
                 return;
             }
             catch (InvalidOperationException)
@@ -112,7 +130,7 @@ namespace BatteryLight.Scripts
             }
             catch (ArgumentNullException)
             {
-                BatteryLightPlugin.Instance.Log("Error fetching shortfallTwoTickAgo storage interactable: predicate was null");
+                BatteryLightPlugin.Instance.LogError("Error fetching shortfallTwoTickAgo storage interactable: predicate was null");
                 return;
             }
             catch (InvalidOperationException)
@@ -131,10 +149,14 @@ namespace BatteryLight.Scripts
             var hasCable = __instance.PowerCableNetwork != null;
             var shortFall = hasCable && __instance.PowerCableNetwork.RequiredLoad > __instance.PowerCableNetwork.PotentialLoad;
 
-            if (__instance.OnOff && wasPoweredByCableLastTick && hasCable && !shortFall && !shortfallLastTick && !shortfallTwoTickAgo)
-                OnServer.Interact(__instance.InteractOnOff, 0, true);
-            else if (!__instance.OnOff && !wasPoweredByCableLastTick && (shortFall || shortfallLastTick || shortfallTwoTickAgo || __instance.PowerCableNetwork == null))
-                OnServer.Interact(__instance.InteractOnOff, 1, true);
+            // "Battery Backup" functionality only happens if it's set to mode 0
+            if (__instance.Mode == 0)
+            {
+                if (__instance.OnOff && wasPoweredByCableLastTick && hasCable && !shortFall && !shortfallLastTick && !shortfallTwoTickAgo)
+                    OnServer.Interact(__instance.InteractOnOff, 0, true);
+                else if (!__instance.OnOff && !wasPoweredByCableLastTick && (shortFall || shortfallLastTick || shortfallTwoTickAgo || __instance.PowerCableNetwork == null))
+                    OnServer.Interact(__instance.InteractOnOff, 1, true);
+            }
 
             shortfallTwoTickAgoInteractable.State = shortfallLastTick ? 1 : 0;
             shortfallLastTickInteractable.State = shortFall ? 1 : 0;
